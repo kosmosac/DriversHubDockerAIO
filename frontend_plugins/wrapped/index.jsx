@@ -10,8 +10,8 @@ import { getAuthToken } from "../../functions";
 import i18n from "../../i18n";
 
 const COPY = {
-  de: { title: "Jahresrückblick", mine: "Mein Jahr", company: "VTC", jobs: "Aufträge", distance: "Distanz", time: "Fahrzeit", days: "Aktive Tage", mass: "Transportierte Masse", fuel: "Kraftstoff", cargo: "Häufigste Frachten", starts: "Häufigste Startstädte", destinations: "Häufigste Zielstädte", vehicles: "Häufigste Fahrzeuge", jobBreakdown: "Aufträge nach Spiel und Auftragsart", byGame: "Nach Spiel", byType: "Nach Auftragsart", longest: "Längster Auftrag", months: "Monat für Monat", perspective: "Das Jahr in anderen Maßstäben", earth: "Erdumrundungen", roadDays: "volle Tage am Steuer", issWeight: "× Gewicht der ISS", weekly: "Aufträge pro Woche", public: "Meinen Jahresrückblick öffentlich teilen", copy: "Link kopieren", empty: "Für dieses Jahr wurde noch kein Rückblick erzeugt.", topDrivers: "Aktivste Fahrer", delivered: "abgeschlossen", cancelled: "abgebrochen", preliminary: "Dieser Jahresrückblick ist noch nicht final und berücksichtigt Daten bis {{date}}.", truckJobs: "LKW-Aufträge", carJobs: "PKW-Aufträge", coachJobs: "Reisebus-Aufträge" },
-  en: { title: "Year in review", mine: "My year", company: "VTC", jobs: "Jobs", distance: "Distance", time: "Driving time", days: "Active days", mass: "Cargo carried", fuel: "Fuel used", cargo: "Top cargo", starts: "Top departure cities", destinations: "Top destination cities", vehicles: "Top vehicles", jobBreakdown: "Jobs by game and job type", byGame: "By game", byType: "By job type", longest: "Longest job", months: "Month by month", perspective: "The year in different measures", earth: "laps around Earth", roadDays: "full days behind the wheel", issWeight: "× the weight of the ISS", weekly: "jobs per week", public: "Share my year in review publicly", copy: "Copy link", empty: "No year in review has been generated for this year.", topDrivers: "Top drivers", delivered: "delivered", cancelled: "cancelled", preliminary: "This year in review is not final yet and includes data through {{date}}.", truckJobs: "Truck jobs", carJobs: "Car jobs", coachJobs: "Coach jobs" },
+  de: { title: "Jahresrückblick", mine: "Mein Jahr", company: "VTC", jobs: "Aufträge", distance: "Distanz", time: "Fahrzeit", days: "Aktive Tage", mass: "Transportierte Masse", fuel: "Kraftstoff", cargo: "Häufigste Frachten", starts: "Häufigste Startstädte", destinations: "Häufigste Zielstädte", vehicles: "Häufigste Fahrzeuge", jobBreakdown: "Aufträge nach Spiel und Auftragsart", byGame: "Nach Spiel", byType: "Nach Auftragsart", longest: "Längster Auftrag", months: "Monat für Monat", perspective: "Das Jahr in anderen Maßstäben", earth: "Erdumrundungen", roadDays: "volle Tage am Steuer", issWeight: "× Gewicht der ISS", weekly: "Aufträge pro Woche", public: "Öffentlich", share: "Teilen", copied: "Link kopiert", empty: "Für dieses Jahr wurde noch kein Rückblick erzeugt.", topDrivers: "Aktivste Fahrer", delivered: "abgeschlossen", cancelled: "abgebrochen", preliminary: "Dieser Jahresrückblick ist noch nicht final und berücksichtigt Daten bis {{date}}.", truckJobs: "LKW-Aufträge", carJobs: "PKW-Aufträge", coachJobs: "Reisebus-Aufträge" },
+  en: { title: "Year in review", mine: "My year", company: "VTC", jobs: "Jobs", distance: "Distance", time: "Driving time", days: "Active days", mass: "Cargo carried", fuel: "Fuel used", cargo: "Top cargo", starts: "Top departure cities", destinations: "Top destination cities", vehicles: "Top vehicles", jobBreakdown: "Jobs by game and job type", byGame: "By game", byType: "By job type", longest: "Longest job", months: "Month by month", perspective: "The year in different measures", earth: "laps around Earth", roadDays: "full days behind the wheel", issWeight: "× the weight of the ISS", weekly: "jobs per week", public: "Public", share: "Share", copied: "Link copied", empty: "No year in review has been generated for this year.", topDrivers: "Top drivers", delivered: "delivered", cancelled: "cancelled", preliminary: "This year in review is not final yet and includes data through {{date}}.", truckJobs: "Truck jobs", carJobs: "Car jobs", coachJobs: "Coach jobs" },
 };
 
 const text = () => COPY[i18n.language?.split("-")[0]] || COPY.en;
@@ -92,6 +92,7 @@ function WrappedPage({ publicView = false }) {
   const [year, setYear] = useState("");
   const [data, setData] = useState(null);
   const [share, setShare] = useState({ public: false, token: null });
+  const [shareStatus, setShareStatus] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(true);
   const tr = text();
@@ -115,8 +116,20 @@ function WrappedPage({ publicView = false }) {
       .then(setData).catch(err => setError(err.message)).finally(() => setBusy(false));
   }, [apiPath, base, curUID, publicView, scope, year]);
 
-  const setPublic = async enabled => setShare(await api(`${apiPath}/wrapped/share`, { method: "PATCH", body: JSON.stringify({ public: enabled }) }));
+  const setPublic = async enabled => {
+    setError(""); setShareStatus("");
+    try { setShare(await api(`${apiPath}/wrapped/share`, { method: "PATCH", body: JSON.stringify({ public: enabled }) })); }
+    catch (err) { setError(err.message); }
+  };
   const shareUrl = share.token ? `${window.location.origin}/ext/wrapped/shared/${share.token}` : "";
+  const shareWrapped = async () => {
+    if (navigator.share) {
+      try { await navigator.share({ title: `Drivers Hub Wrapped – ${data?.profile?.name || ""}`, url: shareUrl }); return; }
+      catch (err) { if (err.name === "AbortError") return; }
+    }
+    try { await navigator.clipboard.writeText(shareUrl); setShareStatus(tr.copied); window.setTimeout(() => setShareStatus(""), 2500); }
+    catch { setError("Unable to share this link."); }
+  };
 
   return <Box sx={{ width: "100%", pb: 4 }}>
     <Card sx={{ mb: 2 }}><CardContent>
@@ -128,7 +141,7 @@ function WrappedPage({ publicView = false }) {
         </Stack>
       </Stack>
     </CardContent></Card>
-    {!publicView && curUID !== null && scope === "driver" && <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ sm: "center" }} spacing={1} mb={2}><FormControlLabel control={<Switch checked={share.public} onChange={event => setPublic(event.target.checked)} />} label={tr.public} />{share.public && <Button startIcon={<ShareRounded />} onClick={() => navigator.clipboard.writeText(shareUrl)}>{tr.copy}</Button>}</Stack>}
+    {!publicView && curUID !== null && scope === "driver" && <Stack direction="row" justifyContent="flex-end" alignItems="center" spacing={1} mb={1}><FormControlLabel sx={{ m: 0 }} control={<Switch size="small" checked={share.public} onChange={event => setPublic(event.target.checked)} />} label={tr.public} />{share.public && <Button size="small" variant="outlined" startIcon={<ShareRounded />} onClick={shareWrapped}>{shareStatus || tr.share}</Button>}</Stack>}
     {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
     {busy && <CircularProgress />}
     {!busy && !data && !error && <Alert severity="info">{tr.empty}</Alert>}
