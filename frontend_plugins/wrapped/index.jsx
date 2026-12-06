@@ -2,7 +2,7 @@ import { useCallback, useContext, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import {
   Alert, Avatar, Box, Button, ButtonGroup, Card, CardContent, CircularProgress, FormControlLabel,
-  MenuItem, Select, Stack, Switch, Typography,
+  MenuItem, Select, Stack, Switch, Typography, useTheme,
 } from "@mui/material";
 import { AutoAwesomeRounded, BusinessRounded, PersonRounded, ShareRounded } from "@mui/icons-material";
 import { AppContext } from "../../context";
@@ -52,7 +52,9 @@ function JobBreakdown({ games, types, total, accentColor }) {
 function WrappedView({ data }) {
   const tr = text();
   const { webConfig } = useContext(AppContext);
-  const accentColor = webConfig?.color || "info.main";
+  const theme = useTheme();
+  const configuredColor = String(webConfig?.color || "").trim();
+  const accentColor = /^#[0-9a-f]{6}$/i.test(configuredColor) ? configuredColor : /^[0-9a-f]{6}$/i.test(configuredColor) ? `#${configuredColor}` : theme.palette.info.main;
   const totals = data.totals;
   const comparisons = [
     [tr.earth, (totals.distance / 40075).toFixed(totals.distance >= 40075 ? 1 : 2)],
