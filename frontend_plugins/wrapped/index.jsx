@@ -10,7 +10,7 @@ import { getAuthToken } from "../../functions";
 import i18n from "../../i18n";
 
 const COPY = {
-  de: { title: "Jahresrückblick", mine: "Mein Jahr", company: "VTC", jobs: "Aufträge", distance: "Distanz", time: "Fahrzeit", days: "Aktive Tage", mass: "Transportierte Masse", fuel: "Kraftstoff", cargo: "Häufigste Frachten", starts: "Häufigste Startstädte", destinations: "Häufigste Zielstädte", vehicles: "Häufigste Fahrzeuge", jobBreakdown: "Aufträge nach Spiel und Auftragsart", byGame: "Nach Spiel", byType: "Nach Auftragsart", longest: "Längster Auftrag", months: "Monat für Monat", perspective: "Das Jahr in anderen Maßstäben", earth: "Erdumrundungen", roadDays: "volle Tage am Steuer", issWeight: "× Gewicht der ISS", weekly: "Aufträge pro Woche", public: "Öffentlich", share: "Teilen", copied: "Link kopiert", empty: "Für dieses Jahr wurde noch kein Rückblick erzeugt.", topDrivers: "Aktivste Fahrer", delivered: "abgeschlossen", cancelled: "abgebrochen", preliminary: "Dieser Jahresrückblick ist noch nicht final und berücksichtigt Daten bis {{date}}.", truckJobs: "LKW-Aufträge", carJobs: "PKW-Aufträge", coachJobs: "Reisebus-Aufträge" },
+  de: { title: "Jahresrückblick", mine: "Mein Jahr", company: "VTC", jobs: "Aufträge", distance: "Distanz", time: "Fahrzeit", days: "Aktive Tage", mass: "Transportierte Masse", fuel: "Kraftstoff", cargo: "Häufigste Frachten", starts: "Häufigste Abfahrtsorte", destinations: "Häufigste Destinationen", vehicles: "Häufigste Fahrzeuge", jobBreakdown: "Aufträge nach Spiel und Auftragsart", byGame: "Nach Spiel", byType: "Nach Auftragsart", longest: "Längster Auftrag", months: "Monat für Monat", perspective: "Das Jahr in anderen Maßstäben", earth: "Erdumrundungen", roadDays: "volle Tage am Steuer", issWeight: "mal das Gewicht der ISS", weekly: "Aufträge pro Woche", public: "Öffentlich", share: "Teilen", copied: "Link kopiert", empty: "Für dieses Jahr wurde noch kein Rückblick erzeugt.", topDrivers: "Aktivste Fahrer", delivered: "abgeschlossen", cancelled: "abgebrochen", preliminary: "Dieser Jahresrückblick ist noch nicht final und berücksichtigt Daten bis {{date}}.", truckJobs: "LKW-Aufträge", carJobs: "PKW-Aufträge", coachJobs: "Reisebus-Aufträge" },
   en: { title: "Year in review", mine: "My year", company: "VTC", jobs: "Jobs", distance: "Distance", time: "Driving time", days: "Active days", mass: "Cargo carried", fuel: "Fuel used", cargo: "Top cargo", starts: "Top departure cities", destinations: "Top destination cities", vehicles: "Top vehicles", jobBreakdown: "Jobs by game and job type", byGame: "By game", byType: "By job type", longest: "Longest job", months: "Month by month", perspective: "The year in different measures", earth: "laps around Earth", roadDays: "full days behind the wheel", issWeight: "× the weight of the ISS", weekly: "jobs per week", public: "Public", share: "Share", copied: "Link copied", empty: "No year in review has been generated for this year.", topDrivers: "Top drivers", delivered: "delivered", cancelled: "cancelled", preliminary: "This year in review is not final yet and includes data through {{date}}.", truckJobs: "Truck jobs", carJobs: "Car jobs", coachJobs: "Coach jobs" },
 };
 
@@ -38,19 +38,21 @@ function TopList({ title, items, suffix }) {
   </CardContent></Card>;
 }
 
-function JobBreakdown({ games, types, total }) {
+function JobBreakdown({ games, types, total, accentColor }) {
   const tr = text();
   const gameNames = { ETS2: "Euro Truck Simulator 2", ATS: "American Truck Simulator" };
   const typeNames = { truck: tr.truckJobs, car: tr.carJobs, coach: tr.coachJobs };
   const Group = ({ title, items, names }) => <Box><Typography variant="subtitle1" fontWeight="bold" gutterBottom>{title}</Typography><Stack spacing={1.5}>{(items || []).map(item => {
     const percentage = total > 0 ? item.count / total * 100 : 0;
-    return <Box key={item.name}><Stack direction="row" justifyContent="space-between" spacing={2}><Typography>{names[item.name] || item.name}</Typography><Typography color="text.secondary">{number(item.count)} · {percentage.toFixed(1)}%</Typography></Stack><Box sx={{ height: 6, mt: 0.5, borderRadius: 3, bgcolor: "action.hover" }}><Box sx={{ width: `${percentage}%`, height: "100%", borderRadius: 3, bgcolor: "primary.main" }} /></Box></Box>;
+    return <Box key={item.name}><Stack direction="row" justifyContent="space-between" spacing={2}><Typography>{names[item.name] || item.name}</Typography><Typography color="text.secondary">{number(item.count)} · {percentage.toFixed(1)}%</Typography></Stack><Box sx={{ height: 6, mt: 0.5, borderRadius: 3, bgcolor: "action.hover" }}><Box sx={{ width: `${percentage}%`, height: "100%", borderRadius: 3, bgcolor: accentColor }} /></Box></Box>;
   })}</Stack></Box>;
   return <Card><CardContent><Typography variant="h6" gutterBottom>{tr.jobBreakdown}</Typography><Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 3 }}><Group title={tr.byGame} items={games} names={gameNames} /><Group title={tr.byType} items={types} names={typeNames} /></Box></CardContent></Card>;
 }
 
 function WrappedView({ data }) {
   const tr = text();
+  const { webConfig } = useContext(AppContext);
+  const accentColor = webConfig?.color || "info.main";
   const totals = data.totals;
   const comparisons = [
     [tr.earth, (totals.distance / 40075).toFixed(totals.distance >= 40075 ? 1 : 2)],
@@ -77,9 +79,9 @@ function WrappedView({ data }) {
       <TopList title={tr.starts} items={data.source_cities} />
       <TopList title={tr.destinations} items={data.destination_cities} />
     </Box>
-    <JobBreakdown games={data.games} types={data.job_types} total={totals.jobs} />
+    <JobBreakdown games={data.games} types={data.job_types} total={totals.jobs} accentColor={accentColor} />
     {data.longest_job && <Card variant="outlined"><CardContent><Typography variant="h6">{tr.longest}</Typography><Typography variant="h5">{data.longest_job.source_city} → {data.longest_job.destination_city}</Typography><Typography>{data.longest_job.cargo} · {number(data.longest_job.distance)} km</Typography></CardContent></Card>}
-    <Card variant="outlined"><CardContent><Typography variant="h6" gutterBottom>{tr.months}</Typography><Stack spacing={1}>{data.monthly.map((month, index) => <Stack key={index} direction="row" spacing={{ xs: 1, sm: 2 }} alignItems="center"><Typography sx={{ width: 35, flexShrink: 0 }}>{new Intl.DateTimeFormat(i18n.language || "en", { month: "short" }).format(new Date(Date.UTC(2020, index, 1)))}</Typography><Box sx={{ flex: 1, minWidth: 30, height: 10, borderRadius: 5, bgcolor: "action.hover" }}><Box sx={{ width: `${month.distance / monthMax * 100}%`, height: "100%", borderRadius: 5, bgcolor: "primary.main" }} /></Box><Stack direction={{ xs: "column", sm: "row" }} spacing={{ sm: 2 }} sx={{ minWidth: { xs: 85, sm: 190 }, textAlign: "right" }}><Typography sx={{ minWidth: { sm: 105 } }}>{number(month.distance)} km</Typography><Typography color="text.secondary" sx={{ minWidth: { sm: 65 } }}>{hours(month.driving_time)}</Typography></Stack></Stack>)}</Stack></CardContent></Card>
+    <Card variant="outlined"><CardContent><Typography variant="h6" gutterBottom>{tr.months}</Typography><Stack spacing={1}>{data.monthly.map((month, index) => <Stack key={index} direction="row" spacing={{ xs: 1, sm: 2 }} alignItems="center"><Typography sx={{ width: 35, flexShrink: 0 }}>{new Intl.DateTimeFormat(i18n.language || "en", { month: "short" }).format(new Date(Date.UTC(2020, index, 1)))}</Typography><Box sx={{ flex: 1, minWidth: 30, height: 10, borderRadius: 5, bgcolor: "action.hover" }}><Box sx={{ width: `${month.distance / monthMax * 100}%`, height: "100%", borderRadius: 5, bgcolor: accentColor }} /></Box><Stack direction={{ xs: "column", sm: "row" }} spacing={{ sm: 2 }} sx={{ minWidth: { xs: 85, sm: 190 }, textAlign: "right" }}><Typography sx={{ minWidth: { sm: 105 } }}>{number(month.distance)} km</Typography><Typography color="text.secondary" sx={{ minWidth: { sm: 65 } }}>{hours(month.driving_time)}</Typography></Stack></Stack>)}</Stack></CardContent></Card>
     {!data.final && <Typography variant="caption" color="text.secondary" textAlign="right">{tr.preliminary.replace("{{date}}", new Intl.DateTimeFormat(i18n.language || "en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(data.generated_at * 1000)))}</Typography>}
   </Stack>;
 }
