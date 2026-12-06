@@ -107,7 +107,7 @@ def _finish(stats):
 
 
 async def _open(app, dhrid):
-    await app.db.new_conn(dhrid, extra_time=30, db_name=app.config.db_name)
+    await app.db.new_conn(dhrid, extra_time=10, db_name=app.config.db_name)
 
 
 async def _init_schema(app):
