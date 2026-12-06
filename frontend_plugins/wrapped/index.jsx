@@ -17,6 +17,10 @@ const COPY = {
 const text = () => COPY[i18n.language?.split("-")[0]] || COPY.en;
 const number = value => new Intl.NumberFormat(i18n.language || "en").format(Math.round(Number(value) || 0));
 const hours = seconds => `${number((seconds || 0) / 3600)} h`;
+const normalizedColor = (value, fallback) => {
+  const color = String(value || "").trim();
+  return /^#[0-9a-f]{6}$/i.test(color) ? color : /^[0-9a-f]{6}$/i.test(color) ? `#${color}` : fallback;
+};
 
 async function api(path, options = {}, authenticated = true) {
   const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
@@ -53,8 +57,7 @@ function WrappedView({ data }) {
   const tr = text();
   const { webConfig } = useContext(AppContext);
   const theme = useTheme();
-  const configuredColor = String(webConfig?.color || "").trim();
-  const accentColor = /^#[0-9a-f]{6}$/i.test(configuredColor) ? configuredColor : /^[0-9a-f]{6}$/i.test(configuredColor) ? `#${configuredColor}` : theme.palette.info.main;
+  const accentColor = normalizedColor(webConfig?.color, theme.palette.info.main);
   const totals = data.totals;
   const comparisons = [
     [tr.earth, (totals.distance / 40075).toFixed(totals.distance >= 40075 ? 1 : 2)],
@@ -91,6 +94,13 @@ function WrappedView({ data }) {
 function WrappedPage({ publicView = false }) {
   const { token } = useParams();
   const { apiPath, curUID, curUserPerm, vtcBanner, webConfig } = useContext(AppContext);
+  const theme = useTheme();
+  const accentColor = normalizedColor(webConfig?.color, theme.palette.info.main);
+  const scopeButton = active => active ? {
+    bgcolor: accentColor,
+    color: theme.palette.getContrastText(accentColor),
+    "&:hover": { bgcolor: accentColor, filter: "brightness(0.9)" },
+  } : {};
   const [scope, setScope] = useState(publicView || curUID !== null ? "driver" : "company");
   const [years, setYears] = useState([]);
   const [year, setYear] = useState("");
@@ -146,7 +156,7 @@ function WrappedPage({ publicView = false }) {
       <Stack direction={{ xs: "column", md: "row" }} justifyContent="space-between" alignItems={{ md: "center" }} spacing={2}>
         <Box><Typography variant="overline"><AutoAwesomeRounded fontSize="small" /> Drivers Hub Wrapped</Typography><Typography variant="h4">{data?.profile?.name || data?.company || tr.title}</Typography></Box>
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }}>
-          {!publicView && curUID !== null && <ButtonGroup><Button variant={scope === "driver" ? "contained" : "outlined"} startIcon={<PersonRounded />} onClick={() => setScope("driver")}>{tr.mine}</Button><Button variant={scope === "company" ? "contained" : "outlined"} startIcon={<BusinessRounded />} onClick={() => setScope("company")}>{tr.company}</Button></ButtonGroup>}
+          {!publicView && curUID !== null && <ButtonGroup variant="contained"><Button sx={scopeButton(scope === "driver")} startIcon={<PersonRounded />} onClick={() => setScope("driver")}>{tr.mine}</Button><Button sx={scopeButton(scope === "company")} startIcon={<BusinessRounded />} onClick={() => setScope("company")}>{tr.company}</Button></ButtonGroup>}
           {years.length > 0 && <Select size="small" value={year} onChange={event => setYear(event.target.value)}>{years.map(value => <MenuItem key={value} value={value}>{value}</MenuItem>)}</Select>}
         </Stack>
       </Stack>
