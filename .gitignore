@@ -9,5 +9,11 @@ data/*
 !data/.gitignore
 external_plugins/*
 !external_plugins/.gitignore
+!external_plugins/wrapped.py
+frontend_plugins/*
+!frontend_plugins/.gitkeep
+!frontend_plugins/wrapped/
+!frontend_plugins/wrapped/index.jsx
 upstream/HubBackend/
 upstream/HubFrontend/
+__pycache__/

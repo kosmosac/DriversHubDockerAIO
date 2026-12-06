@@ -1,0 +1,132 @@
+import { useCallback, useContext, useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
+import {
+  Alert, Avatar, Box, Button, Card, CardContent, CircularProgress, FormControlLabel,
+  MenuItem, Select, Stack, Switch, Tab, Tabs, Typography,
+} from "@mui/material";
+import { AutoAwesomeRounded, BusinessRounded, PersonRounded, ShareRounded } from "@mui/icons-material";
+import { AppContext } from "../../context";
+import { getAuthToken } from "../../functions";
+import i18n from "../../i18n";
+
+const COPY = {
+  de: { title: "Jahresrückblick", mine: "Mein Jahr", company: "VTC", jobs: "Aufträge", distance: "Distanz", time: "Fahrzeit", days: "Aktive Tage", mass: "Transportierte Masse", fuel: "Kraftstoff", cargo: "Häufigste Frachten", starts: "Häufigste Startstädte", destinations: "Häufigste Zielstädte", vehicles: "Häufigste Fahrzeuge", games: "Spiele", types: "Auftragsarten", longest: "Längster Auftrag", months: "Monat für Monat", perspective: "Dein Jahr in anderen Maßstäben", earth: "Erdumrundungen", roadDays: "Tage am Steuer", truckloads: "Sattelzugladungen", weekly: "Aufträge pro Woche", public: "Meinen Jahresrückblick öffentlich teilen", copy: "Link kopieren", empty: "Für dieses Jahr wurde noch kein Rückblick erzeugt.", topDrivers: "Aktivste Fahrer", delivered: "abgeschlossen", cancelled: "abgebrochen", preliminary: "Dieser Jahresrückblick ist noch nicht final und berücksichtigt Daten bis {{date}}." },
+  en: { title: "Year in review", mine: "My year", company: "VTC", jobs: "Jobs", distance: "Distance", time: "Driving time", days: "Active days", mass: "Cargo carried", fuel: "Fuel used", cargo: "Top cargo", starts: "Top departure cities", destinations: "Top destination cities", vehicles: "Top vehicles", games: "Games", types: "Job types", longest: "Longest job", months: "Month by month", perspective: "Your year in different measures", earth: "laps around Earth", roadDays: "days behind the wheel", truckloads: "truckloads carried", weekly: "jobs per week", public: "Share my year in review publicly", copy: "Copy link", empty: "No year in review has been generated for this year.", topDrivers: "Top drivers", delivered: "delivered", cancelled: "cancelled", preliminary: "This year in review is not final yet and includes data through {{date}}." },
+};
+
+const text = () => COPY[i18n.language?.split("-")[0]] || COPY.en;
+const number = value => new Intl.NumberFormat(i18n.language || "en").format(Math.round(Number(value) || 0));
+const hours = seconds => `${number((seconds || 0) / 3600)} h`;
+
+async function api(path, options = {}, authenticated = true) {
+  const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+  const token = getAuthToken();
+  if (authenticated && token) headers.Authorization = `Bearer ${token}`;
+  const response = await fetch(path, { ...options, headers });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+  return data;
+}
+
+function Metric({ label, value }) {
+  return <Card variant="outlined"><CardContent><Typography color="text.secondary">{label}</Typography><Typography variant="h4">{value}</Typography></CardContent></Card>;
+}
+
+function TopList({ title, items, suffix }) {
+  return <Card variant="outlined" sx={{ height: "100%" }}><CardContent><Typography variant="h6" gutterBottom>{title}</Typography>
+    <Stack spacing={1}>{(items || []).map((item, index) => <Box key={`${item.name}-${index}`} sx={{ display: "flex", justifyContent: "space-between", gap: 2 }}><Typography>{index + 1}. {item.name}</Typography><Typography color="text.secondary">{number(item.count)}{suffix || ""}</Typography></Box>)}</Stack>
+  </CardContent></Card>;
+}
+
+function WrappedView({ data }) {
+  const tr = text();
+  const totals = data.totals;
+  const comparisons = [
+    [tr.earth, (totals.distance / 40075).toFixed(totals.distance >= 40075 ? 1 : 2)],
+    [tr.roadDays, (totals.driving_time / 86400).toFixed(1)],
+    [tr.truckloads, number(totals.cargo_mass / 24000)],
+    [tr.weekly, (totals.jobs / 52).toFixed(1)],
+  ];
+  const monthMax = Math.max(1, ...data.monthly.map(month => month.distance));
+  return <Stack spacing={2}>
+    {!data.final && <Alert severity="info">{tr.preliminary.replace("{{date}}", new Intl.DateTimeFormat(i18n.language || "en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(data.generated_at * 1000)))}</Alert>}
+    <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", lg: "repeat(3, 1fr)" }, gap: 2 }}>
+      <Metric label={tr.distance} value={`${number(totals.distance)} km`} />
+      <Metric label={tr.jobs} value={number(totals.jobs)} />
+      <Metric label={tr.time} value={hours(totals.driving_time)} />
+      <Metric label={tr.days} value={number(totals.active_days)} />
+      <Metric label={tr.mass} value={`${number(totals.cargo_mass / 1000)} t`} />
+      <Metric label={tr.fuel} value={`${number(totals.fuel)} l`} />
+    </Box>
+    <Typography color="text.secondary">{number(totals.delivered)} {tr.delivered} · {number(totals.cancelled)} {tr.cancelled}</Typography>
+    <Card sx={{ bgcolor: "primary.main", color: "primary.contrastText" }}><CardContent><Typography variant="h6">{tr.perspective}</Typography><Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(4, 1fr)" }, gap: 2, mt: 2 }}>{comparisons.map(([label, value]) => <Box key={label}><Typography variant="h4">{value}</Typography><Typography>{label}</Typography></Box>)}</Box></CardContent></Card>
+    {data.scope === "company" && data.top_drivers?.length > 0 && <Card variant="outlined"><CardContent><Typography variant="h6" gutterBottom>{tr.topDrivers}</Typography><Stack direction={{ xs: "column", md: "row" }} spacing={2}>{data.top_drivers.map(driver => <Stack key={driver.userid} direction="row" spacing={1} alignItems="center"><Avatar src={driver.avatar || undefined} /> <Box><Typography>{driver.name}</Typography><Typography variant="body2" color="text.secondary">{number(driver.distance)} km · {number(driver.jobs)} {tr.jobs}</Typography></Box></Stack>)}</Stack></CardContent></Card>}
+    <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2 }}>
+      <TopList title={tr.cargo} items={data.cargo} />
+      <TopList title={tr.vehicles} items={data.vehicles} />
+      <TopList title={tr.starts} items={data.source_cities} />
+      <TopList title={tr.destinations} items={data.destination_cities} />
+      <TopList title={tr.games} items={data.games} />
+      <TopList title={tr.types} items={data.job_types} />
+    </Box>
+    {data.longest_job && <Card variant="outlined"><CardContent><Typography variant="h6">{tr.longest}</Typography><Typography variant="h5">{data.longest_job.source_city} → {data.longest_job.destination_city}</Typography><Typography>{data.longest_job.cargo} · {number(data.longest_job.distance)} km</Typography></CardContent></Card>}
+    <Card variant="outlined"><CardContent><Typography variant="h6" gutterBottom>{tr.months}</Typography><Stack spacing={1}>{data.monthly.map((month, index) => <Stack key={index} direction="row" spacing={2} alignItems="center"><Typography sx={{ width: 35 }}>{new Intl.DateTimeFormat(i18n.language || "en", { month: "short" }).format(new Date(Date.UTC(2020, index, 1)))}</Typography><Box sx={{ flex: 1, height: 10, borderRadius: 5, bgcolor: "action.hover" }}><Box sx={{ width: `${month.distance / monthMax * 100}%`, height: "100%", borderRadius: 5, bgcolor: "primary.main" }} /></Box><Typography sx={{ minWidth: 100, textAlign: "right" }}>{number(month.distance)} km</Typography></Stack>)}</Stack></CardContent></Card>
+  </Stack>;
+}
+
+function WrappedPage({ publicView = false }) {
+  const { token } = useParams();
+  const { apiPath, curUID, curUserPerm } = useContext(AppContext);
+  const [scope, setScope] = useState(publicView || curUID !== null ? "driver" : "company");
+  const [years, setYears] = useState([]);
+  const [year, setYear] = useState("");
+  const [data, setData] = useState(null);
+  const [share, setShare] = useState({ public: false, token: null });
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(true);
+  const tr = text();
+
+  const base = publicView ? `${apiPath}/wrapped/shared/${token}` : scope === "company" ? `${apiPath}/wrapped/company` : `${apiPath}/wrapped`;
+  const loadYears = useCallback(async () => {
+    setBusy(true); setError(""); setData(null);
+    try {
+      const result = await api(`${base}/years`, {}, !publicView && curUID !== null);
+      setYears(result.years || []); setYear(result.years?.[0] || "");
+      if (!publicView && scope === "driver") setShare(await api(`${apiPath}/wrapped/share`));
+    } catch (err) { setError(err.message); }
+    finally { setBusy(false); }
+  }, [apiPath, base, curUID, publicView, scope]);
+
+  useEffect(() => { loadYears(); }, [loadYears]);
+  useEffect(() => {
+    if (!year) return;
+    setBusy(true); setError("");
+    api(publicView ? `${base}/${year}` : scope === "company" ? `${base}/${year}` : `${apiPath}/wrapped/driver/${year}`, {}, !publicView && curUID !== null)
+      .then(setData).catch(err => setError(err.message)).finally(() => setBusy(false));
+  }, [apiPath, base, curUID, publicView, scope, year]);
+
+  const setPublic = async enabled => setShare(await api(`${apiPath}/wrapped/share`, { method: "PATCH", body: JSON.stringify({ public: enabled }) }));
+  const shareUrl = share.token ? `${window.location.origin}/ext/wrapped/shared/${share.token}` : "";
+
+  return <Box sx={{ maxWidth: 1250, mx: "auto", pb: 4 }}>
+    <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems={{ sm: "center" }} spacing={2} mb={2}>
+      <Box><Typography variant="overline"><AutoAwesomeRounded fontSize="small" /> Drivers Hub Wrapped</Typography><Typography variant="h3">{data?.profile?.name || data?.company || tr.title}</Typography></Box>
+      {years.length > 0 && <Select size="small" value={year} onChange={event => setYear(event.target.value)}>{years.map(value => <MenuItem key={value} value={value}>{value}</MenuItem>)}</Select>}
+    </Stack>
+    {!publicView && curUID !== null && <Tabs value={scope} onChange={(_, value) => setScope(value)} sx={{ mb: 2 }}><Tab icon={<PersonRounded />} iconPosition="start" value="driver" label={tr.mine} /><Tab icon={<BusinessRounded />} iconPosition="start" value="company" label={tr.company} /></Tabs>}
+    {!publicView && curUID !== null && scope === "driver" && <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ sm: "center" }} spacing={1} mb={2}><FormControlLabel control={<Switch checked={share.public} onChange={event => setPublic(event.target.checked)} />} label={tr.public} />{share.public && <Button startIcon={<ShareRounded />} onClick={() => navigator.clipboard.writeText(shareUrl)}>{tr.copy}</Button>}</Stack>}
+    {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+    {busy && <CircularProgress />}
+    {!busy && !data && !error && <Alert severity="info">{tr.empty}</Alert>}
+    {data && <WrappedView data={data} />}
+  </Box>;
+}
+
+export default {
+  id: "wrapped",
+  routes: [
+    { path: "/ext/wrapped", component: WrappedPage, requiresLogin: false },
+    { path: "/ext/wrapped/shared/:token", component: () => <WrappedPage publicView />, requiresLogin: false },
+  ],
+  menu: [{ path: "/ext/wrapped", label: "Wrapped", icon: <AutoAwesomeRounded />, requiresLogin: false }],
+};

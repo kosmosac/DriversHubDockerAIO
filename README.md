@@ -138,17 +138,18 @@ Set at least these values in `config/config.json`:
         "route",
         "task"
     ],
-    "external_plugins": ["client-config", "proxy"]
+    "external_plugins": ["client-config", "proxy", "wrapped"]
 }
 ```
 
 The example shows only values that you must review. Keep all other values from
 `config_sample.json`.
 
-Keep both listed external plugins enabled. `client-config` supplies frontend
+Keep all listed external plugins enabled. `client-config` supplies frontend
 metadata. The patched `proxy` enables the frontend's TruckersMP imports and
-member comparison for authenticated Hub members. Add `proxy` when updating an
-existing configuration created before this integration was included.
+member comparison for authenticated Hub members. `wrapped` provides
+precomputed annual driver and VTC summaries. Add missing entries when updating
+an existing configuration.
 
 Use the same database name and password in `.env` and `config/config.json`.
 The configured external MariaDB table directory is stored in
@@ -206,6 +207,8 @@ guides are optional references and can be used, changed, or ignored:
 - [BRANDING.md](BRANDING.md) documents the frontend branding options.
 - [EXTERNAL_PLUGINS.md](EXTERNAL_PLUGINS.md) explains how to install external
   backend plugins.
+- [FRONTEND_PLUGINS.md](FRONTEND_PLUGINS.md) documents AIO frontend plugins and
+  the Wrapped feature.
 - [ECONOMY.md](ECONOMY.md) provides the current ETS2 and ATS garage catalogue
   and explains how to merge it into an existing configuration.
 - [PRIVACY.md](PRIVACY.md) explains the essential-cookie notice and the
@@ -591,6 +594,7 @@ repository:
 - `config/caddy/`: optional additional Caddy sites and static files in direct
   mode
 - `external_plugins/`: operator-supplied backend plugins
+- `frontend_plugins/`: build-time frontend pages for matching external plugins
 - `data/mariadb/`: MariaDB data
 - `data/mariadb-external/`: MariaDB table data stored through
   `db_data_directory`
@@ -598,7 +602,8 @@ repository:
 - `data/caddy/`: TLS certificates and Caddy state in direct mode
 
 Stop the stack before a file-level backup, then back up `.env`, `config/`,
-`external_plugins/`, and `data/` together. Also back up the external reverse
+`external_plugins/`, `frontend_plugins/`, and `data/` together. Also back up
+the external reverse
 proxy configuration when the stack does not use direct mode. `docker compose
 down` removes containers and networks but does not remove these files and
 directories.

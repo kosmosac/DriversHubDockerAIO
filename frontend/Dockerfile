@@ -27,6 +27,9 @@ COPY frontend/docker/set-map-initial-zoom.mjs /tmp/set-map-initial-zoom.mjs
 COPY frontend/docker/simplify-login-methods.mjs /tmp/simplify-login-methods.mjs
 COPY frontend/docker/stabilize-member-dismissal.patch /tmp/stabilize-member-dismissal.patch
 COPY frontend/docker/fix-member-csv-export.mjs /tmp/fix-member-csv-export.mjs
+COPY frontend/docker/enable-frontend-plugins.mjs /tmp/enable-frontend-plugins.mjs
+COPY frontend/docker/plugin-registry.jsx /tmp/plugin-registry.jsx
+COPY frontend_plugins/ ./src/external_plugins/
 COPY frontend/caddy/Caddyfile /tmp/Caddyfile
 RUN grep -q 'VITE_HCAPTCHA_SITEKEY' src/routes/auth/login.js \
     && ! grep -q '1788882d-3695-4807-abac-7d7166ec6325' src/routes/auth/login.js \
@@ -133,6 +136,10 @@ RUN node /tmp/simplify-login-methods.mjs \
 RUN grep -q 'const calendarLanguage = userSettings.language' src/routes/event.js \
     && grep -q 'firstDay % 7' src/routes/event.js \
     && grep -q 'firstDay={getFirstDay(calendarLanguage)}' src/routes/event.js
+RUN cp /tmp/plugin-registry.jsx src/frontend-plugin-registry.jsx \
+    && node /tmp/enable-frontend-plugins.mjs \
+    && grep -q 'frontendPluginRoutes' src/App.js \
+    && grep -q 'FrontendPluginNavigation' src/components/sidebar.js
 
 RUN if [ "$VITE_USE_MULTIHUB" != "true" ]; then \
         case "$VITE_CONFIG_URL" in \

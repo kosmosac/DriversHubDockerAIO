@@ -31,6 +31,7 @@ COPY upstream/HubBackend/config_sample.json upstream/HubBackend/openapi.json ./
 COPY upstream/HubBackend/docs/config.jsonc ./docs/config.jsonc
 COPY examples/economy-garages.json ./docker/economy-garages.json
 COPY backend/docker/configure-legal-links.py ./docker/configure-legal-links.py
+COPY backend/docker/expose-frontend-plugins.py ./docker/expose-frontend-plugins.py
 COPY backend/docker/update-economy-garages.py ./docker/update-economy-garages.py
 COPY backend/docker/nuitka-jobs.patch ./docker/nuitka-jobs.patch
 COPY backend/docker/normalize-empty-trailers.py ./docker/normalize-empty-trailers.py
@@ -94,6 +95,8 @@ RUN test "$(grep -c 'normalize_client_config(json.loads' src/external_plugins/cl
     && grep -q 'newconfig\["legal_urls"\] = normalized_legal_urls' src/external_plugins/client-config.py \
     && grep -Eq 'SOURCE_REPOSITORIES =|app.config.source_repositories' src/external_plugins/client-config.py \
     && grep -Rq 'DriversHubDockerAIO' src/config.py src/external_plugins/client-config.py \
+    && python docker/expose-frontend-plugins.py \
+    && grep -q 'config\["external_plugins"\] = list(external_plugins)' src/external_plugins/client-config.py \
     && python docker/update-economy-garages.py \
         --garages docker/economy-garages.json \
         --config config_sample.json \
