@@ -90,7 +90,7 @@ function WrappedView({ data }) {
 
 function WrappedPage({ publicView = false }) {
   const { token } = useParams();
-  const { apiPath, curUID, curUserPerm, webConfig } = useContext(AppContext);
+  const { apiPath, curUID, curUserPerm, vtcBanner, webConfig } = useContext(AppContext);
   const [scope, setScope] = useState(publicView || curUID !== null ? "driver" : "company");
   const [years, setYears] = useState([]);
   const [year, setYear] = useState("");
@@ -129,6 +129,7 @@ function WrappedPage({ publicView = false }) {
   const driverBanner = data?.scope === "driver" && data.profile?.userid !== undefined && webConfig?.plugins?.includes("banner")
     ? `${apiPath}/member/banner?userid=${encodeURIComponent(data.profile.userid)}`
     : "";
+  const headerBanner = data?.scope === "company" ? vtcBanner : driverBanner;
   const shareWrapped = async () => {
     if (navigator.share) {
       try { await navigator.share({ title: `Drivers Hub Wrapped – ${data?.profile?.name || ""}`, url: shareUrl }); return; }
@@ -140,7 +141,7 @@ function WrappedPage({ publicView = false }) {
 
   return <Box sx={{ width: "100%", pb: 4 }}>
     <Card sx={{ mb: 2, overflow: "hidden" }}>
-      {driverBanner && <Box component="img" src={driverBanner} alt="" onError={event => { event.currentTarget.style.display = "none"; }} sx={{ display: "block", width: "100%", aspectRatio: "17 / 3", objectFit: "cover" }} />}
+      {headerBanner && <Box key={headerBanner} component="img" src={headerBanner} alt="" onError={event => { event.currentTarget.style.display = "none"; }} sx={{ display: "block", width: "100%", aspectRatio: "17 / 3", objectFit: "cover" }} />}
       <CardContent>
       <Stack direction={{ xs: "column", md: "row" }} justifyContent="space-between" alignItems={{ md: "center" }} spacing={2}>
         <Box><Typography variant="overline"><AutoAwesomeRounded fontSize="small" /> Drivers Hub Wrapped</Typography><Typography variant="h4">{data?.profile?.name || data?.company || tr.title}</Typography></Box>
