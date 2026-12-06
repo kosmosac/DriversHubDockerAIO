@@ -90,7 +90,7 @@ function WrappedView({ data }) {
 
 function WrappedPage({ publicView = false }) {
   const { token } = useParams();
-  const { apiPath, curUID, curUserPerm } = useContext(AppContext);
+  const { apiPath, curUID, curUserPerm, webConfig } = useContext(AppContext);
   const [scope, setScope] = useState(publicView || curUID !== null ? "driver" : "company");
   const [years, setYears] = useState([]);
   const [year, setYear] = useState("");
@@ -126,6 +126,9 @@ function WrappedPage({ publicView = false }) {
     catch (err) { setError(err.message); }
   };
   const shareUrl = share.token ? `${window.location.origin}/ext/wrapped/shared/${share.token}` : "";
+  const driverBanner = data?.scope === "driver" && data.profile?.userid !== undefined && webConfig?.plugins?.includes("banner")
+    ? `${apiPath}/member/banner?userid=${encodeURIComponent(data.profile.userid)}`
+    : "";
   const shareWrapped = async () => {
     if (navigator.share) {
       try { await navigator.share({ title: `Drivers Hub Wrapped – ${data?.profile?.name || ""}`, url: shareUrl }); return; }
@@ -136,7 +139,9 @@ function WrappedPage({ publicView = false }) {
   };
 
   return <Box sx={{ width: "100%", pb: 4 }}>
-    <Card sx={{ mb: 2 }}><CardContent>
+    <Card sx={{ mb: 2, overflow: "hidden" }}>
+      {driverBanner && <Box component="img" src={driverBanner} alt="" onError={event => { event.currentTarget.style.display = "none"; }} sx={{ display: "block", width: "100%", aspectRatio: "17 / 3", objectFit: "cover" }} />}
+      <CardContent>
       <Stack direction={{ xs: "column", md: "row" }} justifyContent="space-between" alignItems={{ md: "center" }} spacing={2}>
         <Box><Typography variant="overline"><AutoAwesomeRounded fontSize="small" /> Drivers Hub Wrapped</Typography><Typography variant="h4">{data?.profile?.name || data?.company || tr.title}</Typography></Box>
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }}>
@@ -144,7 +149,8 @@ function WrappedPage({ publicView = false }) {
           {years.length > 0 && <Select size="small" value={year} onChange={event => setYear(event.target.value)}>{years.map(value => <MenuItem key={value} value={value}>{value}</MenuItem>)}</Select>}
         </Stack>
       </Stack>
-    </CardContent></Card>
+      </CardContent>
+    </Card>
     {!publicView && curUID !== null && scope === "driver" && <Stack direction="row" justifyContent="flex-end" alignItems="center" spacing={1} mb={1}><FormControlLabel sx={{ m: 0 }} control={<Switch size="small" checked={share.public} onChange={event => setPublic(event.target.checked)} />} label={tr.public} />{share.public && <Button size="small" variant="outlined" startIcon={<ShareRounded />} onClick={shareWrapped}>{shareStatus || tr.share}</Button>}</Stack>}
     {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
     {busy && <CircularProgress />}
