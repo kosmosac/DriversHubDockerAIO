@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import {
-  Alert, Avatar, Box, Button, ButtonGroup, Card, CardContent, CircularProgress, FormControlLabel,
+  Alert, Avatar, Box, Button, ButtonGroup, Card, CardContent, Chip, CircularProgress, FormControlLabel,
   MenuItem, Select, Stack, Switch, Typography, useTheme,
 } from "@mui/material";
 import { AutoAwesomeRounded, BusinessRounded, PersonRounded, ShareRounded } from "@mui/icons-material";
@@ -101,6 +101,16 @@ function WrappedPage({ publicView = false }) {
     color: theme.palette.getContrastText(accentColor),
     "&:hover": { bgcolor: accentColor, filter: "brightness(0.9)" },
   } : {};
+  const accentControl = {
+    bgcolor: accentColor,
+    color: theme.palette.getContrastText(accentColor),
+    "&:hover": { bgcolor: accentColor, filter: "brightness(0.9)" },
+  };
+  const publicSwitch = {
+    "& .MuiSwitch-track": { bgcolor: theme.palette.text.secondary, opacity: 0.45 },
+    "& .MuiSwitch-switchBase.Mui-checked": { color: accentColor },
+    "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track": { bgcolor: accentColor, opacity: 0.65 },
+  };
   const [scope, setScope] = useState(publicView || curUID !== null ? "driver" : "company");
   const [years, setYears] = useState([]);
   const [year, setYear] = useState("");
@@ -162,7 +172,7 @@ function WrappedPage({ publicView = false }) {
       </Stack>
       </CardContent>
     </Card>
-    {!publicView && curUID !== null && scope === "driver" && <Stack direction="row" justifyContent="flex-end" alignItems="center" spacing={1} mb={1}><FormControlLabel sx={{ m: 0 }} control={<Switch size="small" checked={share.public} onChange={event => setPublic(event.target.checked)} />} label={tr.public} />{share.public && <Button size="small" variant="outlined" startIcon={<ShareRounded />} onClick={shareWrapped}>{shareStatus || tr.share}</Button>}</Stack>}
+    {!publicView && curUID !== null && scope === "driver" && <Stack direction="row" justifyContent="flex-end" alignItems="center" spacing={1} mb={1}><FormControlLabel sx={{ m: 0, color: "text.primary" }} control={<Switch size="small" sx={publicSwitch} checked={share.public} onChange={event => setPublic(event.target.checked)} />} label={tr.public} />{share.public && <Button size="small" variant="contained" sx={accentControl} startIcon={<ShareRounded />} onClick={shareWrapped}>{tr.share}</Button>}{shareStatus && <Chip size="small" color="success" label={shareStatus} role="status" />}</Stack>}
     {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
     {busy && <CircularProgress />}
     {!busy && !data && !error && <Alert severity="info">{tr.empty}</Alert>}
