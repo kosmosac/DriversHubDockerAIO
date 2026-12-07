@@ -26,7 +26,7 @@ if (process.env.VITE_USE_MULTIHUB !== "true") {
 }
 
 const metadata = [
-  `    <!--{{httpInclude (printf "${apiPrefix}/client/link-preview%s" (placeholder "http.request.uri.path"))}}-->`,
+  `    <!--{{httpInclude (printf "${apiPrefix}/client/link-preview%s" (placeholder "http.request.orig_uri.path"))}}-->`,
   '    <script type="module" src="/src/index.js"></script>',
 ].join(newline);
 
