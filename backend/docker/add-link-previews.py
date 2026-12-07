@@ -44,7 +44,7 @@ def _preview_tags(title, description, page_url, site_name, image_url):
         f'<meta property="og:type" content="website">',
         f'<meta property="og:url" content="{esc(page_url)}">',
         f'<meta property="og:site_name" content="{esc(site_name)}">',
-        f'<meta name="twitter:card" content="summary_large_image">',
+        f'<meta name="twitter:card" content="summary">',
         f'<meta name="twitter:title" content="{esc(title)}">',
         f'<meta name="twitter:description" content="{esc(description)}">',
     ]
@@ -85,7 +85,7 @@ async def get_link_preview(request: Request, response: Response, preview_path: s
 
     await app.db.execute(dhrid, "SELECT akey FROM ext_assets WHERE akey IN ('client-config/banner','client-config/logo') AND aval != ''")
     assets = {row[0] for row in await app.db.fetchall(dhrid)}
-    asset = "banner" if "client-config/banner" in assets else "logo" if "client-config/logo" in assets else None
+    asset = "logo" if "client-config/logo" in assets else "banner" if "client-config/banner" in assets else None
     image_url = ""
     if asset:
         key = client_config.get(f"{asset}_key", "")
@@ -98,10 +98,10 @@ async def get_link_preview(request: Request, response: Response, preview_path: s
         description = f"Der Jahresrückblick der {site_name}." if language == "de" else f"The annual review of {site_name}."
 
     shared = re.fullmatch(r"/ext/wrapped/shared/([0-9a-fA-F-]{36})/?", route_path)
-    if shared and "wrapped" in getattr(app, "loaded_external_plugins", []):
+    if shared:
         token = convertQuotation(shared.group(1))
         try:
-            await app.db.execute(dhrid, f"SELECT s.userid,u.name FROM wrapped_share s JOIN user u ON u.userid=s.userid WHERE s.token='{token}' AND s.enabled=1")
+            await app.db.execute(dhrid, f"SELECT s.userid FROM wrapped_share s JOIN user u ON u.userid=s.userid WHERE s.token='{token}' AND s.enabled=1")
             owner = await app.db.fetchone(dhrid)
             if owner:
                 now = datetime.now(timezone.utc)
@@ -111,7 +111,7 @@ async def get_link_preview(request: Request, response: Response, preview_path: s
                 if snapshot:
                     payload = json.loads(decompress(snapshot[1]))
                     totals = payload.get("totals", {})
-                    driver = str(payload.get("profile", {}).get("name") or owner[1] or "Driver")
+                    driver = str(payload.get("profile", {}).get("name") or "Driver")
                     year = int(snapshot[0])
                     if language == "de":
                         title = f"Fahrerjahr {year} von {driver}"
