@@ -29,6 +29,7 @@
         route {
             try_files {path} /index.html
             header /index.html Cache-Control "no-store"
+            templates
             file_server
         }
     }

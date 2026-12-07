@@ -15,6 +15,7 @@ part of the revisions above.
 | --- | --- | --- |
 | Frontend and backend | `frontend/docker/enable-frontend-plugins.mjs`, `frontend/docker/plugin-registry.jsx`, `backend/docker/expose-frontend-plugins.py`, and `frontend_plugins/` | Bundle optional frontend pages for loaded backend external plugins. |
 | Frontend and backend | `frontend_plugins/wrapped/` and `external_plugins/wrapped.py` | Provide precomputed annual driver and VTC summaries without live aggregation queries. |
+| Frontend and backend | `frontend/docker/configure-link-previews.mjs`, the Caddy template handler, and `backend/docker/add-link-previews.py` | Serve VTC-specific Open Graph metadata and detailed previews for public Wrapped links without client-side rendering. |
 | Frontend | `frontend/docker/remove-obsolete-radios.mjs` | Remove the discontinued SimulatorHits integration and the deployment-specific PeanFM preset while retaining TruckersFM and user-provided stream URLs. |
 | Frontend | `frontend/docker/simplify-login-methods.mjs` | Replace the contradictory registration and login-method sentence with a neutral, localized label for Discord and Steam. |
 | Frontend | `frontend/docker/stabilize-member-dismissal.patch` | Keep member, ban, profile, and list state consistent after dismissing a member. |

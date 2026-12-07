@@ -22,6 +22,7 @@ COPY frontend/docker/use-config-url-api-path.mjs /tmp/use-config-url-api-path.mj
 COPY frontend/docker/configure-caddy-api-prefix.mjs /tmp/configure-caddy-api-prefix.mjs
 COPY frontend/docker/configure-map-base-url.mjs /tmp/configure-map-base-url.mjs
 COPY frontend/docker/configure-live-map-url.mjs /tmp/configure-live-map-url.mjs
+COPY frontend/docker/configure-link-previews.mjs /tmp/configure-link-previews.mjs
 COPY frontend/docker/fit-dlog-route.mjs /tmp/fit-dlog-route.mjs
 COPY frontend/docker/set-map-initial-zoom.mjs /tmp/set-map-initial-zoom.mjs
 COPY frontend/docker/simplify-login-methods.mjs /tmp/simplify-login-methods.mjs
@@ -149,12 +150,16 @@ RUN if [ "$VITE_USE_MULTIHUB" != "true" ]; then \
     fi
 
 RUN node /tmp/configure-caddy-api-prefix.mjs
+RUN node /tmp/configure-link-previews.mjs \
+    && grep -q 'client/link-preview' index.html \
+    && ! grep -q 'Official web client by The Drivers Hub Project' index.html
 
 RUN npm run build:dev \
     && test -n "$(find build/assets -type f -name '*.map' -print -quit)"
 
 RUN grep -Eq '(src|href)="/assets/' build/index.html \
-    && ! grep -Eq '(src|href)="assets/' build/index.html
+    && ! grep -Eq '(src|href)="assets/' build/index.html \
+    && grep -q 'client/link-preview' build/index.html
 
 # Electron entry points are not part of the web deployment.
 RUN rm -f \

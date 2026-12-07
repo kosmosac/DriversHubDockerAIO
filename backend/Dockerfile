@@ -32,6 +32,7 @@ COPY upstream/HubBackend/docs/config.jsonc ./docs/config.jsonc
 COPY examples/economy-garages.json ./docker/economy-garages.json
 COPY backend/docker/configure-legal-links.py ./docker/configure-legal-links.py
 COPY backend/docker/expose-frontend-plugins.py ./docker/expose-frontend-plugins.py
+COPY backend/docker/add-link-previews.py ./docker/add-link-previews.py
 COPY backend/docker/update-economy-garages.py ./docker/update-economy-garages.py
 COPY backend/docker/nuitka-jobs.patch ./docker/nuitka-jobs.patch
 COPY backend/docker/normalize-empty-trailers.py ./docker/normalize-empty-trailers.py
@@ -97,6 +98,9 @@ RUN test "$(grep -c 'normalize_client_config(json.loads' src/external_plugins/cl
     && grep -Rq 'DriversHubDockerAIO' src/config.py src/external_plugins/client-config.py \
     && python docker/expose-frontend-plugins.py \
     && grep -q 'config\["external_plugins"\] = list(external_plugins)' src/external_plugins/client-config.py \
+    && python docker/add-link-previews.py \
+    && grep -q 'async def get_link_preview(' src/external_plugins/client-config.py \
+    && grep -q '/client/link-preview/{preview_path:path}' src/external_plugins/client-config.py \
     && python docker/update-economy-garages.py \
         --garages docker/economy-garages.json \
         --config config_sample.json \
