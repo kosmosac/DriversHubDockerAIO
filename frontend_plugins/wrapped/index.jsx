@@ -6,7 +6,7 @@ import {
 } from "@mui/material";
 import {
   AutoAwesomeRounded, BedtimeOffRounded, BusinessRounded, CalendarMonthRounded, DirectionsCarRounded, DonutLargeRounded, FlagRounded,
-  Inventory2Rounded, LocalGasStationRounded, LocalShippingRounded, PersonRounded, PublicRounded,
+  Inventory2Rounded, LocalGasStationRounded, LocalShippingRounded, PersonOffRounded, PersonRounded, PublicRounded,
   RouteRounded, SatelliteAltRounded, ScaleRounded, ShareRounded, TaskAltRounded, TimerRounded, TripOriginRounded,
 } from "@mui/icons-material";
 import { AppContext } from "../../context";
@@ -82,7 +82,7 @@ function WrappedView({ data }) {
       <Metric icon={<LocalGasStationRounded fontSize="small" />} label={tr.fuel} value={`${number(totals.fuel)} l`} />
     </Box>
     <Card sx={{ bgcolor: "primary.main", color: "primary.contrastText" }}><CardContent><Typography variant="h6">{tr.perspective}</Typography><Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(4, 1fr)" }, gap: 2, mt: 2 }}>{comparisons.map(([icon, label, value, prefix]) => <Box key={label}><Stack direction="row" spacing={1} alignItems="center">{icon && <Box sx={{ display: "flex" }}>{icon}</Box>}<Typography variant="h4">{prefix}{decimal(value)}</Typography></Stack><Typography>{label}</Typography></Box>)}</Box></CardContent></Card>
-    {data.scope === "company" && data.top_drivers?.length > 0 && <Card variant="outlined"><CardContent><Typography variant="h6" gutterBottom>{tr.topDrivers}</Typography><Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))", lg: "repeat(3, minmax(0, 1fr))", xl: "repeat(5, minmax(0, 1fr))" }, gap: 1.5 }}>{data.top_drivers.map(driver => <Stack key={driver.userid} direction="row" spacing={1.5} alignItems="center" sx={{ minWidth: 0, p: 1.5, borderRadius: 1, bgcolor: "action.hover" }}><Avatar src={driver.avatar || undefined} /> <Box sx={{ minWidth: 0 }}><Typography noWrap title={driver.name}>{driver.name}</Typography><Typography variant="body2" color="text.secondary" noWrap>{number(driver.distance)} km · {number(driver.jobs)} {tr.jobs}</Typography></Box></Stack>)}</Box></CardContent></Card>}
+    {data.scope === "company" && data.top_drivers?.length > 0 && <Card variant="outlined"><CardContent><Typography variant="h6" gutterBottom>{tr.topDrivers}</Typography><Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))", lg: "repeat(3, minmax(0, 1fr))", xl: "repeat(5, minmax(0, 1fr))" }, gap: 1.5 }}>{data.top_drivers.map(driver => <Stack key={driver.userid} direction="row" spacing={1.5} alignItems="center" sx={{ minWidth: 0, p: 1.5, borderRadius: 1, bgcolor: "action.hover" }}><Avatar src={!driver.unavailable && driver.avatar ? driver.avatar : undefined}>{driver.unavailable ? <PersonOffRounded fontSize="small" /> : null}</Avatar><Box sx={{ minWidth: 0 }}><Typography noWrap title={driver.unavailable ? tr.driverUnavailable : driver.name}>{driver.unavailable ? tr.driverUnavailable : driver.name}</Typography><Typography variant="body2" color="text.secondary" noWrap>{number(driver.distance)} km · {number(driver.jobs)} {tr.jobs}</Typography></Box></Stack>)}</Box></CardContent></Card>}
     <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2 }}>
       <TopList icon={<Inventory2Rounded />} title={tr.cargo} items={data.cargo} />
       <TopList icon={<DirectionsCarRounded />} title={tr.vehicles} items={data.vehicles} />

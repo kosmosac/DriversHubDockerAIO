@@ -363,7 +363,10 @@ async def get_company(request: Request, response: Response, year: int, authoriza
     if driver_ids:
         await request.app.db.execute(request.state.dhrid, f"SELECT userid,name,avatar FROM user WHERE userid IN ({','.join(str(value) for value in driver_ids)})")
         profiles = {row[0]: {"name": row[1], "avatar": row[2]} for row in await request.app.db.fetchall(request.state.dhrid)}
-        payload["top_drivers"] = [{**driver, **profiles[driver["userid"]]} for driver in payload["top_drivers"] if driver["userid"] in profiles]
+        payload["top_drivers"] = [
+            {**driver, **profiles.get(driver["userid"], {"name": "", "avatar": ""}), "unavailable": driver["userid"] not in profiles}
+            for driver in payload["top_drivers"]
+        ]
     return payload
 
 
