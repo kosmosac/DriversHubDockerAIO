@@ -54,7 +54,7 @@ def _preview_tags(title, description, page_url, site_name, image_url):
             f'<meta property="og:image:alt" content="{esc(site_name)}">',
             f'<meta name="twitter:image" content="{esc(image_url)}">',
         ])
-    return "\n".join(tags)
+    return "-->\n" + "\n".join(tags) + "\n<!--"
 
 
 async def get_link_preview(request: Request, response: Response, preview_path: str = ""):
