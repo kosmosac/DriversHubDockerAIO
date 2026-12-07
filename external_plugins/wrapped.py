@@ -348,6 +348,17 @@ async def get_company(request: Request, response: Response, year: int, authoriza
         if au["error"]:
             payload["top_drivers"] = []
             return payload
+    longest_job = payload.get("longest_job")
+    if isinstance(longest_job, dict) and nint(longest_job.get("logid")) >= 0:
+        await request.app.db.execute(request.state.dhrid, f"SELECT d.userid,u.name,u.avatar FROM dlog d LEFT JOIN user u ON u.userid=d.userid WHERE d.logid={nint(longest_job['logid'])} LIMIT 1")
+        longest_driver = await request.app.db.fetchone(request.state.dhrid)
+        if longest_driver:
+            longest_job["driver"] = {
+                "userid": nint(longest_driver[0]),
+                "name": longest_driver[1] or "",
+                "avatar": longest_driver[2] or "",
+                "unavailable": longest_driver[1] is None,
+            }
     driver_ids = [nint(driver.get("userid")) for driver in payload.get("top_drivers", []) if nint(driver.get("userid")) >= 0]
     if driver_ids:
         await request.app.db.execute(request.state.dhrid, f"SELECT userid,name,avatar FROM user WHERE userid IN ({','.join(str(value) for value in driver_ids)})")
