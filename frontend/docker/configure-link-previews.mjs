@@ -31,4 +31,13 @@ const metadata = [
 ].join(newline);
 
 fs.writeFileSync(path, source.replace(oldMetadata, metadata));
+
+const caddyPath = "/tmp/Caddyfile";
+let caddy = fs.readFileSync(caddyPath, "utf8");
+if (!caddy.includes("            templates\n            file_server")) {
+  const fileServer = "            file_server";
+  if (!caddy.includes(fileServer)) throw new Error("Unsupported Caddy SPA handler.");
+  caddy = caddy.replace(fileServer, `            templates\n${fileServer}`);
+}
+fs.writeFileSync(caddyPath, caddy);
 console.log(`Configured server-rendered link previews through ${apiPrefix}.`);

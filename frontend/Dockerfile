@@ -152,6 +152,7 @@ RUN if [ "$VITE_USE_MULTIHUB" != "true" ]; then \
 RUN node /tmp/configure-caddy-api-prefix.mjs
 RUN node /tmp/configure-link-previews.mjs \
     && grep -q 'client/link-preview' index.html \
+    && grep -q '^[[:space:]]*templates$' /tmp/Caddyfile \
     && ! grep -q 'Official web client by The Drivers Hub Project' index.html
 
 RUN npm run build:dev \
