@@ -298,6 +298,14 @@ async def _authorize(request, authorization, response):
     return result, None
 
 
+def _member_userid(authorization, response):
+    userid = authorization.get("userid")
+    if userid in [None, -1]:
+        response.status_code = 403
+        return None
+    return nint(userid)
+
+
 async def _snapshot(app, dhrid, scope, userid, year):
     if not _year_visible(year):
         return None
@@ -315,7 +323,10 @@ async def get_years(request: Request, response: Response, authorization: str = H
     au, error = await _authorize(request, authorization, response)
     if error:
         return error
-    await request.app.db.execute(request.state.dhrid, f"SELECT year FROM wrapped_snapshot WHERE scope='driver' AND userid={au['userid']} ORDER BY year DESC")
+    userid = _member_userid(au, response)
+    if userid is None:
+        return {"error": "A personal Wrapped is only available to members."}
+    await request.app.db.execute(request.state.dhrid, f"SELECT year FROM wrapped_snapshot WHERE scope='driver' AND userid={userid} ORDER BY year DESC")
     years = [row[0] for row in await request.app.db.fetchall(request.state.dhrid) if _year_visible(nint(row[0]))]
     return {"years": years}
 
@@ -324,7 +335,10 @@ async def get_driver(request: Request, response: Response, year: int, authorizat
     au, error = await _authorize(request, authorization, response)
     if error:
         return error
-    payload = await _snapshot(request.app, request.state.dhrid, "driver", au["userid"], year)
+    userid = _member_userid(au, response)
+    if userid is None:
+        return {"error": "A personal Wrapped is only available to members."}
+    payload = await _snapshot(request.app, request.state.dhrid, "driver", userid, year)
     if payload is None:
         response.status_code = 404
         return {"error": "Wrapped snapshot not found."}
@@ -374,7 +388,10 @@ async def get_share(request: Request, response: Response, authorization: str = H
     au, error = await _authorize(request, authorization, response)
     if error:
         return error
-    await request.app.db.execute(request.state.dhrid, f"SELECT token,enabled FROM wrapped_share WHERE userid={au['userid']}")
+    userid = _member_userid(au, response)
+    if userid is None:
+        return {"error": "A personal Wrapped is only available to members."}
+    await request.app.db.execute(request.state.dhrid, f"SELECT token,enabled FROM wrapped_share WHERE userid={userid}")
     row = await request.app.db.fetchone(request.state.dhrid)
     return {"public": bool(row and row[1]), "token": row[0] if row and row[1] else None}
 
@@ -383,12 +400,15 @@ async def patch_share(request: Request, response: Response, authorization: str =
     au, error = await _authorize(request, authorization, response)
     if error:
         return error
+    userid = _member_userid(au, response)
+    if userid is None:
+        return {"error": "A personal Wrapped is only available to members."}
     data = await request.json()
     enabled = 1 if data.get("public") is True else 0
-    await request.app.db.execute(request.state.dhrid, f"SELECT token FROM wrapped_share WHERE userid={au['userid']}")
+    await request.app.db.execute(request.state.dhrid, f"SELECT token FROM wrapped_share WHERE userid={userid}")
     row = await request.app.db.fetchone(request.state.dhrid)
     token = row[0] if row else str(uuid.uuid4())
-    await request.app.db.execute(request.state.dhrid, f"REPLACE INTO wrapped_share VALUES ({au['userid']},'{token}',{enabled})")
+    await request.app.db.execute(request.state.dhrid, f"REPLACE INTO wrapped_share VALUES ({userid},'{token}',{enabled})")
     await request.app.db.commit(request.state.dhrid)
     return {"public": bool(enabled), "token": token if enabled else None}
 

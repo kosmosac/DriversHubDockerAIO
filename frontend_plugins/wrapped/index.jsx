@@ -14,8 +14,8 @@ import { getAuthToken } from "../../functions";
 import i18n from "../../i18n";
 
 const COPY = {
-  de: { title: "Jahresrückblick", driverTitle: "Dein Fahrerjahr {{year}}", sharedTitle: "Fahrerjahr {{year}} von {{name}}", companyTitle: "Unser VTC-Jahr {{year}}", mine: "Mein Fahrerjahr", company: "VTC-Jahr", jobs: "Aufträge", distance: "Gefahrene Kilometer", time: "Fahrzeit", days: "Aktive Tage", mass: "Bewegtes Gewicht", fuel: "Verbrauchter Kraftstoff", cargo: "Häufigste Frachten", starts: "Häufigste Abfahrtsorte", destinations: "Häufigste Destinationen", vehicles: "Häufigste Fahrzeuge", jobBreakdown: "Auftragsmix", byGame: "Nach Spiel", byType: "Nach Auftragsart", longest: "Längster Auftrag", drivenBy: "Gefahren von", driverUnavailable: "Fahrer nicht mehr verfügbar", months: "Monat für Monat", perspective: "Das Jahr in anderen Maßstäben", earth: "mal um die Erde", roadDays: "volle Tage am Steuer", issWeight: "mal das Gewicht der ISS bewegt", weekly: "Aufträge pro Woche", public: "Öffentlich", share: "Teilen", copied: "Link kopiert", empty: "Für dieses Jahr wurde noch kein Rückblick erzeugt.", topDrivers: "Aktivste Fahrer", delivered: "abgeschlossen", cancelled: "abgebrochen", preliminary: "Dieser Jahresrückblick ist noch nicht final und berücksichtigt Daten bis {{date}}.", truckJobs: "LKW-Aufträge", carJobs: "PKW-Aufträge", coachJobs: "Reisebus-Aufträge" },
-  en: { title: "Wrapped", driverTitle: "Your driving year {{year}}", sharedTitle: "{{name}}'s driving year {{year}}", companyTitle: "Our VTC year {{year}}", mine: "My driving year", company: "VTC year", jobs: "Jobs", distance: "Kilometres driven", time: "Driving time", days: "Active days", mass: "Weight moved", fuel: "Fuel consumed", cargo: "Top cargo", starts: "Top departure cities", destinations: "Top destination cities", vehicles: "Top vehicles", jobBreakdown: "Job mix", byGame: "By game", byType: "By job type", longest: "Longest job", drivenBy: "Driven by", driverUnavailable: "Driver no longer available", months: "Month by month", perspective: "The year in different measures", earth: "times around Earth", roadDays: "full days behind the wheel", issWeight: "times the weight of the ISS moved", weekly: "jobs per week", public: "Public", share: "Share", copied: "Link copied", empty: "No year in review has been generated for this year.", topDrivers: "Top drivers", delivered: "delivered", cancelled: "cancelled", preliminary: "This year in review is not final yet and includes data through {{date}}.", truckJobs: "Truck jobs", carJobs: "Car jobs", coachJobs: "Coach jobs" },
+  de: { title: "Jahresrückblick", driverTitle: "Dein Fahrerjahr {{year}}", sharedTitle: "Fahrerjahr {{year}} von {{name}}", companyTitle: "Unser VTC-Jahr {{year}}", mine: "Mein Fahrerjahr", company: "VTC-Jahr", jobs: "Aufträge", distance: "Gefahrene Kilometer", time: "Fahrzeit", days: "Aktive Tage", mass: "Bewegtes Gewicht", fuel: "Verbrauchter Kraftstoff", cargo: "Häufigste Frachten", starts: "Häufigste Abfahrtsorte", destinations: "Häufigste Destinationen", vehicles: "Häufigste Fahrzeuge", jobBreakdown: "Auftragsmix", byGame: "Nach Spiel", byType: "Nach Auftragsart", longest: "Längster Auftrag", drivenBy: "Gefahren von", driverUnavailable: "Ehemaliger Fahrer", months: "Monat für Monat", perspective: "Das Jahr in anderen Maßstäben", earth: "mal um die Erde", roadDays: "volle Tage am Steuer", issWeight: "mal das Gewicht der ISS bewegt", weekly: "Aufträge pro Woche", public: "Öffentlich", share: "Teilen", copied: "Link kopiert", empty: "Für dieses Jahr wurde noch kein Rückblick erzeugt.", topDrivers: "Aktivste Fahrer", delivered: "abgeschlossen", cancelled: "abgebrochen", preliminary: "Dieser Jahresrückblick ist noch nicht final und berücksichtigt Daten bis {{date}}.", truckJobs: "LKW-Aufträge", carJobs: "PKW-Aufträge", coachJobs: "Reisebus-Aufträge" },
+  en: { title: "Wrapped", driverTitle: "Your driving year {{year}}", sharedTitle: "{{name}}'s driving year {{year}}", companyTitle: "Our VTC year {{year}}", mine: "My driving year", company: "VTC year", jobs: "Jobs", distance: "Kilometres driven", time: "Driving time", days: "Active days", mass: "Weight moved", fuel: "Fuel consumed", cargo: "Top cargo", starts: "Top departure cities", destinations: "Top destination cities", vehicles: "Top vehicles", jobBreakdown: "Job mix", byGame: "By game", byType: "By job type", longest: "Longest job", drivenBy: "Driven by", driverUnavailable: "Retired Driver", months: "Month by month", perspective: "The year in different measures", earth: "times around Earth", roadDays: "full days behind the wheel", issWeight: "times the weight of the ISS moved", weekly: "jobs per week", public: "Public", share: "Share", copied: "Link copied", empty: "No year in review has been generated for this year.", topDrivers: "Top drivers", delivered: "delivered", cancelled: "cancelled", preliminary: "This year in review is not final yet and includes data through {{date}}.", truckJobs: "Truck jobs", carJobs: "Car jobs", coachJobs: "Coach jobs" },
 };
 
 const text = () => COPY[i18n.language?.split("-")[0]] || COPY.en;
@@ -98,7 +98,7 @@ function WrappedView({ data }) {
 
 function WrappedPage({ publicView = false }) {
   const { token } = useParams();
-  const { apiPath, curUID, curUserPerm, vtcBanner, webConfig } = useContext(AppContext);
+  const { apiPath, curUID, curUser, vtcBanner, webConfig } = useContext(AppContext);
   const theme = useTheme();
   const accentColor = normalizedColor(webConfig?.color, theme.palette.info.main);
   const scopeButton = active => active ? {
@@ -116,7 +116,9 @@ function WrappedPage({ publicView = false }) {
     "& .MuiSwitch-switchBase.Mui-checked": { color: accentColor },
     "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track": { bgcolor: accentColor, opacity: 0.65 },
   };
-  const [scope, setScope] = useState(publicView || curUID !== null ? "driver" : "company");
+  const memberStatusKnown = curUID === null || curUser?.userid !== undefined;
+  const hasMemberProfile = curUID !== null && curUser?.userid !== undefined && curUser.userid !== null && curUser.userid !== -1;
+  const [scope, setScope] = useState(publicView || (curUID !== null && (!memberStatusKnown || hasMemberProfile)) ? "driver" : "company");
   const [years, setYears] = useState([]);
   const [year, setYear] = useState("");
   const [data, setData] = useState(null);
@@ -125,6 +127,10 @@ function WrappedPage({ publicView = false }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(true);
   const tr = text();
+
+  useEffect(() => {
+    if (!publicView && memberStatusKnown && !hasMemberProfile && scope !== "company") setScope("company");
+  }, [hasMemberProfile, memberStatusKnown, publicView, scope]);
 
   const base = publicView ? `${apiPath}/wrapped/shared/${token}` : scope === "company" ? `${apiPath}/wrapped/company` : `${apiPath}/wrapped`;
   const loadYears = useCallback(async () => {
@@ -175,13 +181,13 @@ function WrappedPage({ publicView = false }) {
       <Stack direction={{ xs: "column", md: "row" }} justifyContent="space-between" alignItems={{ md: "center" }} spacing={2}>
         <Box><Typography variant="overline"><AutoAwesomeRounded fontSize="small" /> Drivers Hub Wrapped</Typography><Typography variant="h4">{pageTitle}</Typography></Box>
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }}>
-          {!publicView && curUID !== null && <ButtonGroup variant="contained"><Button sx={scopeButton(scope === "driver")} startIcon={<PersonRounded />} onClick={() => setScope("driver")}>{tr.mine}</Button><Button sx={scopeButton(scope === "company")} startIcon={<BusinessRounded />} onClick={() => setScope("company")}>{tr.company}</Button></ButtonGroup>}
+          {!publicView && hasMemberProfile && <ButtonGroup variant="contained"><Button sx={scopeButton(scope === "driver")} startIcon={<PersonRounded />} onClick={() => setScope("driver")}>{tr.mine}</Button><Button sx={scopeButton(scope === "company")} startIcon={<BusinessRounded />} onClick={() => setScope("company")}>{tr.company}</Button></ButtonGroup>}
           {years.length > 0 && <Select size="small" value={year} onChange={event => setYear(event.target.value)}>{years.map(value => <MenuItem key={value} value={value}>{value}</MenuItem>)}</Select>}
         </Stack>
       </Stack>
       </CardContent>
     </Card>
-    {!publicView && curUID !== null && scope === "driver" && <Stack direction="row" justifyContent="flex-end" alignItems="center" spacing={1} mb={1}><FormControlLabel sx={{ m: 0, color: "text.primary" }} control={<Switch size="small" sx={publicSwitch} checked={share.public} onChange={event => setPublic(event.target.checked)} />} label={tr.public} />{share.public && <Button size="small" variant="contained" sx={accentControl} startIcon={<ShareRounded />} onClick={shareWrapped}>{tr.share}</Button>}{shareStatus && <Chip size="small" color="success" label={shareStatus} role="status" />}</Stack>}
+    {!publicView && hasMemberProfile && scope === "driver" && <Stack direction="row" justifyContent="flex-end" alignItems="center" spacing={1} mb={1}><FormControlLabel sx={{ m: 0, color: "text.primary" }} control={<Switch size="small" sx={publicSwitch} checked={share.public} onChange={event => setPublic(event.target.checked)} />} label={tr.public} />{share.public && <Button size="small" variant="contained" sx={accentControl} startIcon={<ShareRounded />} onClick={shareWrapped}>{tr.share}</Button>}{shareStatus && <Chip size="small" color="success" label={shareStatus} role="status" />}</Stack>}
     {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
     {busy && <CircularProgress />}
     {!busy && !data && !error && <Alert severity="info">{tr.empty}</Alert>}
